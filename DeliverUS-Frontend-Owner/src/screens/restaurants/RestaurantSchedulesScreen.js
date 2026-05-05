@@ -16,6 +16,7 @@ import scheduleIcon from '../../../assets/schedule.png'
 export default function RestaurantSchedulesScreen ({ navigation, route }) {
   const { loggedInUser } = useContext(AuthorizationContext)
   const [schedules, setSchedules] = useState([])
+  const [scheduleToBeDeleted, setScheduleToBeDeleted] = useState(null)
 
   useEffect(() => {
     if (loggedInUser) {
@@ -31,7 +32,41 @@ export default function RestaurantSchedulesScreen ({ navigation, route }) {
         imageUri={scheduleIcon}
         title={item.name}
       >
-        { /* TODO: mostrar los datos del horario */}
+        { /* Muestra los productos asociados al horario */ }
+        <TextRegular textStyle ={styles.productsAssociatedText}>
+          {item.products?.length ?? 0} products associated
+        </TextRegular>
+
+        {/* AÑADIMOS EL BOTÓN DE EDICIÓN */}
+        <View style = {styles.actionButtonsContainer}>
+          <Pressable
+            onPress={() => navigation.navigate('EditScheduleScreen', {
+              id: route.params.id,
+              scheduleId: item.id,
+              schedule: item
+            })}
+            style={({ pressed }) => [
+              { backgroundColor: pressed ? GlobalStyles.brandGreenTap : GlobalStyles.brandGreen },
+              styles.actionButton
+            ]}>
+            <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+              <MaterialCommunityIcons name='pencil' color = {'white'} size={20}/>
+              <TextRegular textStyle={styles.text}> Edit </TextRegular>
+            </View>
+            </Pressable>
+            {/* AÑADIMOS EL BOTÓN DE DELETE */}
+            <Pressable
+              onPress = {() => setScheduleToBeDeleted(item)}
+              style={({ pressed }) => [
+                { backgroundColor: pressed ? GlobalStyles.brandPrimaryTap : GlobalStyles.brandPrimary },
+                styles.actionButton
+              ]}>
+                <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+                  <MaterialCommunityIcons name='delete' color={'white'} size={20}/>
+                  <TextRegular textStyle = {styles.text}> Delete </TextRegular>
+                </View>
+              </Pressable>
+        </View>
       </ImageCard>
     )
   }
@@ -72,14 +107,41 @@ export default function RestaurantSchedulesScreen ({ navigation, route }) {
   }
 
   const fetchSchedules = async () => {
-
+    try {
+      const schedules = await getRestaurantSchedules(route.params.id)
+      setSchedules(schedules)
+    } catch (error) {
+      showMessage({
+        message: 'Error fetching the schedules',
+        type: 'error',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    }
   }
 
   const remove = async (schedule) => {
-
+    try {
+      await removeSchedule(route.params.id, schedule.id)
+      showMessage({
+        message: 'Schedule removed successfully',
+        type: 'success',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+      navigation.navigate('RestaurantsScreen', { dirty: true })
+    } catch (error) {
+      showMessage({
+        message: 'Error removing schedule',
+        type: 'error',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    }
   }
 
   return (
+    <>
     <FlatList
       style={styles.container}
       data={schedules}
@@ -88,6 +150,13 @@ export default function RestaurantSchedulesScreen ({ navigation, route }) {
       ListHeaderComponent={renderHeader}
       ListEmptyComponent={renderEmptySchedulesList}
     />
+    <DeleteModal
+      isVisible = {scheduleToBeDeleted !== null}
+      onCancel = {() => setScheduleToBeDeleted(null)}
+      onConfirm = {() => remove(scheduleToBeDeleted)}>
+        <TextSemiBold> This will remove the schedule permanently. </TextSemiBold>
+      </DeleteModal>
+    </>
   )
 }
 

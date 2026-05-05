@@ -21,8 +21,10 @@ export default function EditProductScreen ({ navigation, route }) {
   const [productCategories, setProductCategories] = useState([])
   const [backendErrors, setBackendErrors] = useState()
   const [product, setProduct] = useState()
+  const [schedules, setSchedules] = useState([])
+  const [openSchedule, setOpenSchedule] = useState(false)
 
-  const [initialProductValues, setInitialProductValues] = useState({ name: null, description: null, price: null, order: null, productCategoryId: null, availability: null, image: null })
+  const [initialProductValues, setInitialProductValues] = useState({ name: null, description: null, price: null, order: null, productCategoryId: null, availability: null, image: null, scheduleId: null })
   const validationSchema = yup.object().shape({
     name: yup
       .string()
@@ -43,7 +45,10 @@ export default function EditProductScreen ({ navigation, route }) {
       .number()
       .positive()
       .integer()
-      .required('Product category is required')
+      .required('Product category is required'),
+    scheduleId: yup
+      .number()
+      .nullable()
   })
 
   useEffect(() => {
@@ -88,6 +93,32 @@ export default function EditProductScreen ({ navigation, route }) {
     }
     fetchProductDetail()
   }, [route])
+
+  useEffect(() => {
+    if (product?.restaurantId) {
+      async function fetchSchedules () {
+        try {
+          const fetched = await getRestaurantSchedules(product.restaurantId)
+          const reshaped = [
+            { label: 'No schedule', value: null },
+            ...fetched.map(s => ({
+              label: `${s.startTime} - ${s.endTime}`,
+              value: s.id
+            }))
+          ]
+          setSchedules(reshaped)
+        } catch (error) {
+          showMessage({
+            message: `Error retrieving schedules. ${error}`,
+            type: 'error',
+            style: GlobalStyles.flashStyle,
+            titleStyle: GlobalStyles.flashTextStyle
+          })
+        }
+      }
+      fetchSchedules()
+    }
+  }, [product])
 
   const pickImage = async (onSuccess) => {
     const result = await ExpoImagePicker.launchImageLibraryAsync({
@@ -162,7 +193,21 @@ export default function EditProductScreen ({ navigation, route }) {
                 style={{ backgroundColor: GlobalStyles.brandBackground }}
                 dropDownStyle={{ backgroundColor: '#fafafa' }}
               />
+              <TextRegular textStyle={styles.textLabel}>Schedule: </TextRegular>
+              <DropDownPicker
+                open={openSchedule}
+                value={values.scheduleId}
+                items={schedules}
+                setOpen={setOpenSchedule}
+                onSelectItem={item => setFieldValue('scheduleId', item.value)}
+                setItems={setSchedules}
+                placeholder="Select a schedule (optional)"
+                containerStyle={{ height: 40, marginBottom: 10 }}
+                style={{ backgroundColor: GlobalStyles.brandBackground }}
+                dropDownStyle={{ backgroundColor: '#fafafa' }}
+              />
               <ErrorMessage name={'productCategoryId'} render={msg => <TextError>{msg}</TextError> }/>
+              <ErrorMessage name={'scheduleId'} render={msg => <TextError>{msg}</TextError> }/>
 
               <TextRegular textStyle={styles.textLabel}>Available:</TextRegular>
               <Switch

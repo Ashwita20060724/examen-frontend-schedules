@@ -85,6 +85,16 @@ export default function RestaurantDetailScreen ({ navigation, route }) {
           <TextRegular textStyle={styles.availability }>Not available</TextRegular>
         }
          <View style={styles.actionButtonsContainer}>
+          {/* AQUÍ SE AÑADE LOS HORARIOS DE LOS PRODUCTOS */}
+          <View style ={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+            <MaterialCommunityIcons name='timetable' color={GlobalStyles.backgroundColor} size={16}/>
+            <TextRegular textStyle = {{ marginLeft: 4, size: 12 }}>
+              {/* ESTA ES LA PARTE DE LOS HORARIOS */}
+              {item.schedule
+                ? `${item.schedule.startTime} - ${item.schedule.endTime}`
+                : 'No schedule'}
+            </TextRegular>
+          </View>
           <Pressable
             onPress={() => navigation.navigate('EditProductScreen', { id: item.id })
             }
